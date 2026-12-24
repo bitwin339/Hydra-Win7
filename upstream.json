@@ -1,0 +1,10 @@
+{
+  "upstream_repo": "hydralauncher/hydra",
+  "latest_tag": "v5.0.4",
+  "name": "Hydra 5.0.4",
+  "published_at": "2026-12-23T19:58:30Z",
+  "commit": "b6b6f070dbdd62e54ec9f2d014cd4facdee533ce",
+  "release_url": "https://github.com/hydralauncher/hydra/releases/tag/v5.0.4",
+  "upstream_branch": "upstream",
+  "checked_at": "2026-12-24T00:00:00Z"
+}

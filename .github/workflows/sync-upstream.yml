@@ -1,0 +1,117 @@
+name: Sync upstream Hydra
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve latest official Hydra release
+        id: release
+        shell: bash
+        run: |
+          python3 - <<'PY' > release.env
+          import json
+          import urllib.request
+
+          req = urllib.request.Request(
+              "https://api.github.com/repos/hydralauncher/hydra/releases/latest",
+              headers={"User-Agent": "hydra-win7-sync", "Accept": "application/vnd.github+json"},
+          )
+          rel = json.load(urllib.request.urlopen(req, timeout=30))
+          tag = rel["tag_name"]
+          print("TAG=" + tag)
+          print("NAME=" + (rel.get("name") or tag).replace("\n", " "))
+          print("PUBLISHED=" + (rel.get("published_at") or ""))
+          print("COMMIT=" + (rel.get("target_commitish") or ""))
+          PY
+          cat release.env >> "$GITHUB_ENV"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Mirror official source to upstream branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          current=$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/upstream/UPSTREAM.txt" 2>/dev/null | head -n 1 || true)
+          if [ "$current" = "$TAG" ]; then
+            echo "upstream branch already at $TAG"
+            exit 0
+          fi
+          curl -fsSL -o hydra.tar.gz "https://codeload.github.com/hydralauncher/hydra/tar.gz/refs/tags/${TAG}"
+          mkdir -p snapshot
+          tar -xzf hydra.tar.gz -C snapshot
+          pkgdir=$(find snapshot -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          cd "$pkgdir"
+          {
+            echo "$TAG"
+            echo "name: $NAME"
+            echo "published: $PUBLISHED"
+            echo "commit: $COMMIT"
+            echo "release: https://github.com/hydralauncher/hydra/releases/tag/$TAG"
+            echo "synced: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > UPSTREAM.txt
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config http.postBuffer 524288000
+          git checkout -q -b upstream
+          git add -A
+          git commit -q -m "Sync official Hydra ${TAG}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" upstream
+
+      - name: Update upstream.json on main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf meta
+          git clone --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" meta
+          cd meta
+          python3 - <<'PY'
+          import json
+          import os
+          import time
+
+          tag = os.environ["TAG"]
+          path = "upstream.json"
+          try:
+              with open(path, encoding="utf-8") as fh:
+                  data = json.load(fh)
+          except Exception:
+              data = {}
+          new = {
+              "upstream_repo": "hydralauncher/hydra",
+              "latest_tag": tag,
+              "name": os.environ.get("NAME", ""),
+              "published_at": os.environ.get("PUBLISHED", ""),
+              "commit": os.environ.get("COMMIT", ""),
+              "release_url": "https://github.com/hydralauncher/hydra/releases/tag/" + tag,
+              "upstream_branch": "upstream",
+              "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+          }
+          if data.get("latest_tag") != tag or data.get("name") != new["name"]:
+              with open(path, "w", encoding="utf-8") as fh:
+                  json.dump(new, fh, ensure_ascii=False, indent=2)
+                  fh.write("\n")
+              print("changed")
+          else:
+              print("unchanged")
+          PY
+          if git diff --quiet; then
+            echo "no metadata changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upstream.json
+          git commit -q -m "Update upstream Hydra metadata: ${TAG}"
+          git push origin main

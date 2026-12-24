@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+.venv/
+.venv_win7/
+.DS_Store
+*.log
+win7-client/hydra-native/
+win7-client/legendary/
