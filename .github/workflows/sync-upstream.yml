@@ -21,10 +21,15 @@ jobs:
           import urllib.request
 
           req = urllib.request.Request(
-              "https://api.github.com/repos/hydralauncher/hydra/releases/latest",
+              "https://api.github.com/repos/hydralauncher/hydra/releases?per_page=10",
               headers={"User-Agent": "hydra-win7-sync", "Accept": "application/vnd.github+json"},
           )
-          rel = json.load(urllib.request.urlopen(req, timeout=30))
+          releases = [
+              r for r in json.load(urllib.request.urlopen(req, timeout=30))
+              if not r.get("draft") and r.get("published_at")
+          ]
+          releases.sort(key=lambda r: r.get("published_at") or "", reverse=True)
+          rel = releases[0]
           tag = rel["tag_name"]
           print("TAG=" + tag)
           print("NAME=" + (rel.get("name") or tag).replace("\n", " "))
@@ -50,6 +55,8 @@ jobs:
           tar -xzf hydra.tar.gz -C snapshot
           pkgdir=$(find snapshot -mindepth 1 -maxdepth 1 -type d | head -n 1)
           cd "$pkgdir"
+          # GITHUB_TOKEN не может создавать/менять .github/workflows — исключаем CI-воркфлоу из зеркала.
+          rm -rf .github/workflows
           {
             echo "$TAG"
             echo "name: $NAME"
@@ -57,6 +64,7 @@ jobs:
             echo "commit: $COMMIT"
             echo "release: https://github.com/hydralauncher/hydra/releases/tag/$TAG"
             echo "synced: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "note: .github/workflows исключены при зеркалировании (ограничение GITHUB_TOKEN)"
           } > UPSTREAM.txt
           git init -q
           git config user.name "github-actions[bot]"
