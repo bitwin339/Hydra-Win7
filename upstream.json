@@ -1,10 +1,10 @@
 {
   "upstream_repo": "hydralauncher/hydra",
-  "latest_tag": "decky-v1.0.1",
-  "name": "Decky plugin 1.0.1",
-  "published_at": "2026-12-30T03:22:17Z",
-  "commit": "435747adc12ab453d7aae33768767004eda67fac",
-  "release_url": "https://github.com/hydralauncher/hydra/releases/tag/decky-v1.0.1",
+  "latest_tag": "decky-v1.1.0",
+  "name": "Decky plugin 1.1.0",
+  "published_at": "2026-12-30T22:49:53Z",
+  "commit": "b3da6e13ea70c404ea297e0ff3c8a675b4a7d016",
+  "release_url": "https://github.com/hydralauncher/hydra/releases/tag/decky-v1.1.0",
   "upstream_branch": "upstream",
-  "checked_at": "2026-12-30T04:44:36Z"
+  "checked_at": "2026-12-31T00:31:29Z"
 }
