@@ -1,0 +1,269 @@
+@use "sass:math";
+@use "../../../../scss/globals.scss";
+@use "./edit-tokens" as *;
+
+@mixin sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+$fit-levels: (
+  1: "rows",
+  2: "add-text",
+  3: "cancel-text",
+);
+
+$bar-text: #e6e7ec;
+$rise-steps: 30;
+$rise-crest: 10px;
+$hidden-below: 106px;
+
+// The bar goes past its place and sinks back, like the widgets on the wave.
+@keyframes edit-bar-rise {
+  @for $step from 0 through $rise-steps {
+    $t: math.div($step, $rise-steps);
+    $left: math.pow(1 - math.min(1, math.div($t, 0.62)), 3);
+    $wave: math.sin(math.$pi * 1rad * math.max(0, math.div($t - 0.18, 0.82)));
+    #{math.percentage($t)} {
+      translate: 0 ($hidden-below * $left - $rise-crest * $wave * $wave);
+    }
+  }
+}
+
+@mixin island {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px;
+  border-radius: 12px;
+  box-shadow: $float-shadow;
+  pointer-events: auto;
+
+  // A layer of its own, so that the popovers inside the bar stay independent
+  // of the blur.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 12px;
+    pointer-events: none;
+    @include glass;
+  }
+}
+
+.edit-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  width: 100%;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: edit-bar-rise 0.8s linear 0.1s backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  &__island {
+    @include island;
+    justify-self: start;
+
+    &:last-child {
+      justify-self: end;
+    }
+
+    &:only-child {
+      grid-column: 2;
+    }
+  }
+
+  .button {
+    height: 40px;
+    padding: 0 12px;
+    font-size: globals.$body-font-size;
+    white-space: nowrap;
+
+    &[aria-disabled="true"] {
+      opacity: 0.4;
+      cursor: default;
+
+      &.button--outline:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  .button--outline {
+    border-color: transparent;
+    color: $bar-text;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: globals.$muted-color;
+    }
+  }
+
+  .button--primary {
+    padding: 0 16px;
+  }
+
+  &__icon.button {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+  }
+
+  &__on.button {
+    background: rgba(255, 255, 255, 0.1);
+    color: globals.$muted-color;
+  }
+
+  &__history {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    &--redo {
+      transform: scaleX(-1);
+    }
+  }
+
+  &__meter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    font-size: globals.$hint-font-size;
+    color: $soft-text;
+  }
+
+  &__ring {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 2.5;
+
+    circle + circle {
+      stroke: globals.$muted-color;
+      stroke-linecap: round;
+      transition: stroke-dasharray 0.3s $slab-ease;
+    }
+  }
+
+  &__rows-short,
+  &__cancel-icon {
+    display: none;
+  }
+
+  &__anchor {
+    position: relative;
+    display: flex;
+  }
+
+  &__dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@keyframes edit-pop-in {
+  from {
+    opacity: 0.01;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+.clear-confirm {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 12px);
+  translate: var(--shift, 0) 0;
+  width: 280px;
+  padding: 14px;
+  border-radius: 10px;
+  background: $float-bg;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: $float-shadow;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  white-space: normal;
+  animation: edit-pop-in 0.2s $slab-ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(15px - var(--shift, 0px));
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    background: $float-bg;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    transform: rotate(45deg);
+  }
+
+  b {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    color: globals.$muted-color;
+  }
+
+  p {
+    font-size: globals.$hint-font-size;
+    line-height: 18px;
+    color: $soft-text;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 6px;
+  }
+}
+
+.edit-bar--compact {
+  @include island;
+
+  .edit-bar__island {
+    display: contents;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  .edit-bar__cancel {
+    margin-left: auto;
+  }
+}
+
+@each $level, $part in $fit-levels {
+  @for $fit from $level through 3 {
+    .edit-bar[data-fit="#{$fit}"] .edit-bar__#{$part} {
+      @include sr-only;
+    }
+  }
+}
+
+.edit-bar:not([data-fit="0"]) .edit-bar__rows-short,
+.edit-bar[data-fit="3"] .edit-bar__cancel-icon {
+  display: inline;
+}

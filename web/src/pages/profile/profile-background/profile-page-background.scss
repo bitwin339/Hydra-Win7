@@ -1,0 +1,38 @@
+@use "../../../scss/globals.scss";
+
+.profile-page-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+
+  &__view {
+    position: sticky;
+    top: var(--app-header-height);
+    // The tallest the viewport gets, so a phone's address bar doesn't resize it.
+    height: calc(100lvh - var(--app-header-height));
+    overflow: hidden;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: globals.$dark-background-color;
+    opacity: var(--background-dim);
+  }
+}
+
+.container__content:has(.profile-page-background) {
+  background: transparent;
+
+  .profile__wrapper--showcase {
+    position: relative;
+    background: transparent;
+  }
+}
+
+body:has(.profile-page-background) {
+  background-color: transparent;
+}

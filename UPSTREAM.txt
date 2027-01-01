@@ -1,0 +1,7 @@
+decky-v1.2.2
+name: Decky plugin 1.2.2
+published: 2027-01-01T02:49:47Z
+commit: 7ffaa705ac59723148445a7d632e3d942f6fc949
+release: https://github.com/hydralauncher/hydra/releases/tag/decky-v1.2.2
+synced: 2027-01-01T04:48:44Z
+note: .github/workflows исключены при зеркалировании (ограничение GITHUB_TOKEN)
